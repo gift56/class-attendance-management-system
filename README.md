@@ -27,7 +27,7 @@ uv run python manage.py runserver --insecure
 ## Lecturer workflow
 
 1. Create a course from the dashboard.
-2. Register students individually or import a roster from the **Register a student** page to add students globally. To add and enroll a whole class at once, use **Import roster** from that course's enrollment page. Both import flows accept DOCX or text-based PDF tables headed by matriculation number, first name, and last name; review and edit extracted rows before saving. Scanned PDFs and files larger than 10 MB are not supported.
+2. Register students individually with their first name, last name, and matriculation number.
 3. Enroll registered students in the relevant course.
 4. After a lecture takes place, record its date and mark students present or absent individually, in bulk by selection, or all at once.
 5. View the course report for classes held, attended, missed, pending, and attendance percentage.

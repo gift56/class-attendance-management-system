@@ -4,40 +4,40 @@
 
 | Property | Pattern |
 | --- | --- |
-| Page background | `--canvas` (`#f3f7f8`) |
+| Page background | `--canvas` (`#f7f6fc`) |
 | Panel/card background | `--surface` (`#ffffff`) |
-| Border | `1px solid var(--line)` (`#dce5e9`) |
-| Border radius | `--radius` (`12px`); controls use `7px`–`8px` |
-| Primary text | `--ink` (`#172b3a`) |
-| Secondary text | `--muted` (`#647583`) |
-| Accent | `--accent` (`#176b63`), dark hover `--accent-dark` |
+| Border | `1px solid var(--line)` (`#e7e4f2`) |
+| Border radius | `--radius` (`14px`); controls use `8px`–`10px` |
+| Primary text | `--ink` (`#242046`) |
+| Secondary text | `--muted` (`#77738f`) |
+| Accent | `--accent` (`#6048d7`), dark hover `--accent-dark` (`#4932b2`) |
 | Spacing | 8px rhythm; panels use `24px` padding |
 | Interactive focus | Accent border with a subtle accent outline |
-| Shadow | `--shadow` on cards and panels |
+| Shadow | Soft indigo-tinted `--shadow` on cards and panels |
+| Typography | Georgia headings and brand; Segoe UI body text |
 
-**Pattern notes:** Lecturer pages share the same page shell, headings, panels, tables, and primary/secondary button treatment. Keep statuses and feedback readable with text as well as color. The compact spacing and panel padding may reduce on narrow screens.
+**Pattern notes:** Pages use the dark indigo sidebar, soft off-white canvas, violet actions, and local system fonts. Keep statuses and feedback readable with text as well as color. Sidebar navigation becomes horizontal on smaller screens.
 
 File: `attendance/static/attendance/styles.css`
 Last updated: 2026-12-07
 
-### Roster Import Preview
+### Sidebar Navigation
 
-File: `attendance/templates/attendance/enrollment_import.html`
+File: `attendance/templates/attendance/base.html`
 Last updated: 2026-12-07
 
 | Property | Pattern |
 | --- | --- |
-| Panel background | `--surface` |
-| Border | `1px solid var(--line)` |
-| Border radius | `--radius` for the preview panel; `6px` for status labels |
-| Primary text | `--ink` |
-| Secondary text | `--muted` |
-| Status colors | `--accent-soft`/`--accent-dark`, `--warning-bg`/`--warning`, muted neutral for excluded rows |
-| Spacing | 8px rhythm; form and table use existing panel/table patterns |
-| Interactive focus | Existing shared form-control focus treatment |
-| Shadow | `--shadow` through the shared panel style |
+| Background | `--sidebar` (`#221c3c`) |
+| Border | Subtle white divider for the signed-in account area |
+| Border radius | `10px` links; `12px` brand mark |
+| Text | `--sidebar-ink` labels and `--sidebar-muted` secondary text |
+| Accent | `--accent` brand mark; translucent white hover state |
+| Spacing | 7px navigation gap; 12px link padding |
+| Interactive focus | Visible light-on-dark focused link and sign-out button |
+| Icon usage | Inline SVG symbols using the current text color |
 
-**Pattern notes:** Keep the preview editable and clearly distinguish ready, existing, excluded, duplicate, conflict, and incomplete rows. The same preview serves global student registration and course enrollment; the heading and back link identify which flow is active. Status meaning must remain visible in text, not color alone. The table may scroll horizontally on narrow screens.
+**Pattern notes:** Keep primary course and student-registration navigation in the sidebar. At tablet and mobile widths, convert it to a compact horizontal navigation.
 
 ### Bulk Attendance Controls and SVG Icons
 
@@ -57,6 +57,22 @@ Last updated: 2026-12-07
 
 **Pattern notes:** Bulk actions are secondary to the normal attendance form submission and must not submit automatically. Use the SVG sprite for interface icons rather than text arrow glyphs.
 
+### Project Credit Footer
+
+File: `attendance/templates/attendance/base.html`
+Last updated: 2026-12-07
+
+| Property | Pattern |
+| --- | --- |
+| Background | Transparent on `--canvas` |
+| Border | `1px solid var(--line)` top divider |
+| Primary text | `--ink` author name |
+| Secondary text | `--muted` academic details |
+| Typography | Georgia author name; Segoe UI labels and details |
+| Spacing | 22px top padding; 24px between detail groups |
+
+**Pattern notes:** Keep the author's name and academic identifiers together in the shared footer across authenticated and sign-in pages. Let details wrap on narrow screens.
+
 ### Not Found Page
 
 File: `attendance/templates/attendance/404.html`
@@ -74,20 +90,3 @@ Last updated: 2026-12-07
 | Shadow | `--shadow` |
 
 **Pattern notes:** Keep the missing-page message concise and provide a clear return-to-courses action. Django’s technical 404 remains enabled while `DEBUG=True`; the branded page is used when debug mode is disabled.
-
-### Project Attribution Card
-
-File: `attendance/templates/attendance/dashboard.html`
-Last updated: 2026-12-07
-
-| Property | Pattern |
-| --- | --- |
-| Background | `--surface` outer panel with `--canvas` detail cells |
-| Border | `1px solid var(--line)` |
-| Border radius | `--radius` panel; `8px` detail cells |
-| Primary text | `--ink` |
-| Secondary text | `--muted` labels |
-| Spacing | 12px grid gap; 12px 14px detail-cell padding |
-| Shadow | `--shadow` through the shared panel style |
-
-**Pattern notes:** Keep project-author details grouped in a labeled definition list, visible from the lecturer dashboard, and responsive across viewport widths.

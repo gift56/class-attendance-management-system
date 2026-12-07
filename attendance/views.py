@@ -1,9 +1,7 @@
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
-from django.core.exceptions import ValidationError
 from django.db import transaction
 from django.shortcuts import get_object_or_404, redirect, render
-from django.urls import reverse
 from django.views.decorators.http import require_http_methods
 
 from .forms import (
@@ -11,18 +9,9 @@ from .forms import (
     ClassSessionForm,
     CourseForm,
     EnrollmentForm,
-    RosterRowFormSet,
-    RosterUploadForm,
     StudentForm,
 )
 from .models import ClassSession, Course, Enrollment
-from .roster_import import (
-    build_preview_rows,
-    enroll_roster_formset,
-    extract_roster_rows,
-    register_roster_formset,
-    validate_roster_formset,
-)
 
 
 @login_required
@@ -99,106 +88,6 @@ def enrollment_create(request, pk):
             "form": form,
             "course": course,
             "page_title": "Enroll a student",
-        },
-    )
-
-
-@login_required
-@require_http_methods(["GET", "POST"])
-def enrollment_import(request, pk):
-    course = get_object_or_404(Course, pk=pk, lecturer=request.user)
-    return _roster_import(request, course)
-
-
-@login_required
-@require_http_methods(["GET", "POST"])
-def student_import(request):
-    return _roster_import(request)
-
-
-def _roster_import(request, course=None):
-    upload_form = RosterUploadForm()
-    formset = None
-
-    if request.method == "POST" and request.POST.get("phase") == "preview":
-        upload_form = RosterUploadForm(request.POST, request.FILES)
-        if upload_form.is_valid():
-            try:
-                rows = extract_roster_rows(upload_form.cleaned_data["roster_file"])
-            except ValidationError as error:
-                upload_form.add_error("roster_file", error)
-            else:
-                initial_rows = build_preview_rows(rows, course)
-                formset = RosterRowFormSet(initial=initial_rows, prefix="rows")
-
-    elif request.method == "POST" and request.POST.get("phase") == "save":
-        formset = RosterRowFormSet(request.POST, prefix="rows")
-        if validate_roster_formset(formset):
-            if not any(
-                form.cleaned_data.get("include") for form in formset.forms
-            ):
-                messages.info(request, "No students were selected; nothing was saved.")
-                return redirect(course or "attendance:dashboard")
-            if course:
-                results = enroll_roster_formset(formset, course)
-                messages.success(
-                    request,
-                    (
-                        f"Enrolled {results['created_enrollments']} students; "
-                        f"created {results['created_students']} new student records. "
-                        f"Skipped {results['already_enrolled']} already-enrolled rows."
-                    ),
-                )
-                return redirect(course)
-
-            results = register_roster_formset(formset)
-            messages.success(
-                request,
-                (
-                    f"Registered {results['created_students']} new students. "
-                    f"Skipped {results['already_registered']} already-registered rows."
-                ),
-            )
-            return redirect("attendance:dashboard")
-
-    preview_entries = []
-    if formset is not None:
-        rows = []
-        for form in formset.forms:
-            if form.is_bound:
-                row = {
-                    field: form.data.get(form.add_prefix(field), "")
-                    for field in ("first_name", "last_name", "matric_number")
-                }
-                row["include"] = form.data.get(form.add_prefix("include")) in {
-                    "on",
-                    "true",
-                    "1",
-                }
-            else:
-                row = dict(form.initial)
-            rows.append(row)
-
-        statuses = build_preview_rows(rows, course)
-        for form, row, status in zip(formset.forms, rows, statuses):
-            status["form"] = form
-            if form.is_bound:
-                status["include"] = row["include"]
-            preview_entries.append(status)
-
-    return render(
-        request,
-        "attendance/enrollment_import.html",
-        {
-            "course": course,
-            "back_url": (
-                reverse("attendance:enrollment_create", args=[course.pk])
-                if course
-                else reverse("attendance:student_create")
-            ),
-            "upload_form": upload_form,
-            "formset": formset,
-            "preview_entries": preview_entries,
         },
     )
 

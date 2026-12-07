@@ -1,35 +1,12 @@
-from io import BytesIO
-from unittest.mock import Mock, patch
 from datetime import date, timedelta
 
 from django.contrib.auth import get_user_model
-from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import TestCase
 from django.test import override_settings
 from django.urls import reverse
 from django.utils import timezone
-from docx import Document
 
 from .models import Attendance, ClassSession, Course, Enrollment, Student
-from .roster_import import extract_roster_rows
-
-
-def build_docx_roster(rows):
-    document = Document()
-    table = document.add_table(rows=1, cols=3)
-    for cell, heading in zip(
-        table.rows[0].cells,
-        ("Matriculation Number", "Last Name", "First Name"),
-    ):
-        cell.text = heading
-    for matric_number, last_name, first_name in rows:
-        cells = table.add_row().cells
-        cells[0].text = matric_number
-        cells[1].text = last_name
-        cells[2].text = first_name
-    buffer = BytesIO()
-    document.save(buffer)
-    return buffer.getvalue()
 
 
 class AttendanceWorkflowTests(TestCase):
@@ -69,18 +46,31 @@ class AttendanceWorkflowTests(TestCase):
             enrolled_on=date(2026, 1, 1),
         )
 
-    def test_dashboard_displays_project_author_details(self):
+    def test_dashboard_footer_displays_friend_project_details(self):
         self.client.force_login(self.lecturer)
 
         response = self.client.get(reverse("attendance:dashboard"))
 
-        self.assertContains(response, "EFE ASIEGHWU GIFT")
-        self.assertContains(response, "CMP2412084")
-        self.assertContains(response, "COMPUTER SCIENCE")
-        self.assertContains(response, "D1014681")
-        self.assertContains(
-            response,
-            "DCOS304 (Web and Mobile Application development)",
+        self.assertContains(response, 'class="site-footer"')
+        self.assertContains(response, "Orumeka Gift Chukwuomeogor")
+        self.assertContains(response, "CMP2412315")
+        self.assertContains(response, "Computer science")
+        self.assertContains(response, "DCOS 304")
+        self.assertNotContains(response, "EFE ASIEGHWU GIFT")
+
+    def test_bulk_roster_upload_routes_and_links_are_removed(self):
+        self.client.force_login(self.lecturer)
+
+        student_page = self.client.get(reverse("attendance:student_create"))
+        enrollment_page = self.client.get(
+            reverse("attendance:enrollment_create", args=[self.course.pk])
+        )
+        self.assertNotContains(student_page, "Import roster")
+        self.assertNotContains(enrollment_page, "Import roster")
+        self.assertEqual(self.client.get("/students/import/").status_code, 404)
+        self.assertEqual(
+            self.client.get(f"/courses/{self.course.pk}/enroll/import/").status_code,
+            404,
         )
 
     def test_session_creation_creates_pending_records_for_enrolled_students(self):
@@ -297,235 +287,6 @@ class AttendanceWorkflowTests(TestCase):
         self.assertContains(response, "Mark all absent")
         self.assertContains(response, 'href="#icon-arrow-left"')
         self.assertNotContains(response, "←")
-
-
-class RosterImportTests(TestCase):
-    def setUp(self):
-        self.lecturer = get_user_model().objects.create_user(
-            username="roster-lecturer",
-            password="test-password",
-        )
-        self.course = Course.objects.create(
-            lecturer=self.lecturer,
-            code="MAT201",
-            title="Applied Mathematics",
-        )
-        self.client.force_login(self.lecturer)
-        self.url = reverse("attendance:enrollment_import", args=[self.course.pk])
-
-    def make_upload(self, rows, filename="roster.docx"):
-        content_type = (
-            "application/pdf"
-            if filename.endswith(".pdf")
-            else "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
-        )
-        return SimpleUploadedFile(
-            filename,
-            build_docx_roster(rows),
-            content_type=content_type,
-        )
-
-    def post_preview(self, rows):
-        return self.client.post(
-            self.url,
-            {
-                "phase": "preview",
-                "roster_file": self.make_upload(rows),
-            },
-        )
-
-    def test_student_registration_page_links_to_roster_import(self):
-        response = self.client.get(reverse("attendance:student_create"))
-
-        self.assertContains(response, "Import roster")
-        self.assertContains(
-            response,
-            f'href="{reverse("attendance:student_import")}"',
-        )
-
-    def build_save_data(self, response, edits=None, excluded_indexes=None):
-        formset = response.context["formset"]
-        edits = edits or {}
-        excluded_indexes = set(excluded_indexes or ())
-        data = {
-            "phase": "save",
-            f"{formset.prefix}-TOTAL_FORMS": str(len(formset.forms)),
-            f"{formset.prefix}-INITIAL_FORMS": str(len(formset.forms)),
-            f"{formset.prefix}-MIN_NUM_FORMS": "0",
-            f"{formset.prefix}-MAX_NUM_FORMS": "1000",
-        }
-        for index, form in enumerate(formset.forms):
-            initial = form.initial
-            prefix = f"{formset.prefix}-{index}"
-            if index not in excluded_indexes:
-                data[f"{prefix}-include"] = "on"
-            for field in ("first_name", "last_name", "matric_number"):
-                data[f"{prefix}-{field}"] = edits.get(
-                    (index, field),
-                    initial[field],
-                )
-        return data
-
-    def test_global_roster_import_registers_students_without_course_enrollment(self):
-        existing = Student.objects.create(
-            first_name="Ada",
-            last_name="Lovelace",
-            matric_number="MAT001",
-        )
-        import_url = reverse("attendance:student_import")
-        response = self.client.post(
-            import_url,
-            {
-                "phase": "preview",
-                "roster_file": self.make_upload(
-                    [
-                        ("MAT001", "Lovelace", "Ada"),
-                        ("MAT002", "Hopper", "Grace"),
-                    ]
-                ),
-            },
-        )
-
-        self.assertEqual(response.status_code, 200)
-        self.assertEqual(response.context["preview_entries"][0]["state"], "existing")
-        self.assertEqual(response.context["preview_entries"][1]["state"], "new")
-        self.assertEqual(Student.objects.count(), 1)
-
-        response = self.client.post(import_url, self.build_save_data(response))
-
-        self.assertRedirects(response, reverse("attendance:dashboard"))
-        self.assertEqual(Student.objects.count(), 2)
-        self.assertTrue(Student.objects.filter(pk=existing.pk).exists())
-        self.assertFalse(Enrollment.objects.exists())
-
-    def test_global_roster_import_blocks_existing_student_name_conflicts(self):
-        Student.objects.create(
-            first_name="Ada",
-            last_name="Lovelace",
-            matric_number="MAT001",
-        )
-        import_url = reverse("attendance:student_import")
-        response = self.client.post(
-            import_url,
-            {
-                "phase": "preview",
-                "roster_file": self.make_upload([("MAT001", "Lovelace", "Wrong")]),
-            },
-        )
-
-        self.assertEqual(response.context["preview_entries"][0]["state"], "conflict")
-        response = self.client.post(import_url, self.build_save_data(response))
-
-        self.assertEqual(response.status_code, 200)
-        self.assertContains(response, "belongs to a student with a different name")
-        self.assertEqual(Student.objects.count(), 1)
-
-    def test_docx_preview_is_editable_and_saves_only_after_confirmation(self):
-        response = self.post_preview(
-            [
-                ("MAT100", "Johnson", "Katherine"),
-                ("MAT101", "Vaughan", "Dorothy"),
-            ]
-        )
-
-        self.assertEqual(response.status_code, 200)
-        self.assertContains(response, "Review extracted students")
-        self.assertEqual(Student.objects.count(), 0)
-
-        save_data = self.build_save_data(
-            response,
-            edits={(0, "first_name"): "Katie"},
-        )
-        response = self.client.post(self.url, save_data)
-
-        self.assertRedirects(response, self.course.get_absolute_url())
-        self.assertEqual(Student.objects.get(matric_number="MAT100").first_name, "Katie")
-        self.assertEqual(Enrollment.objects.filter(course=self.course).count(), 2)
-
-    def test_existing_student_is_reused_and_name_conflicts_are_blocked(self):
-        existing = Student.objects.create(
-            first_name="Ada",
-            last_name="Lovelace",
-            matric_number="MAT001",
-        )
-        response = self.post_preview([("MAT001", "Lovelace", "Ada")])
-        self.assertEqual(response.context["preview_entries"][0]["state"], "existing")
-
-        response = self.client.post(self.url, self.build_save_data(response))
-        self.assertRedirects(response, self.course.get_absolute_url())
-        self.assertEqual(Student.objects.filter(matric_number="MAT001").count(), 1)
-        self.assertTrue(
-            Enrollment.objects.filter(course=self.course, student=existing).exists()
-        )
-
-        other_course = Course.objects.create(
-            lecturer=self.lecturer,
-            code="MAT202",
-            title="Linear Algebra",
-        )
-        other_url = reverse("attendance:enrollment_import", args=[other_course.pk])
-        response = self.client.post(
-            other_url,
-            {
-                "phase": "preview",
-                "roster_file": self.make_upload([("MAT001", "Lovelace", "Wrong")]),
-            },
-        )
-        self.assertEqual(response.context["preview_entries"][0]["state"], "conflict")
-
-        response = self.client.post(other_url, self.build_save_data(response))
-        self.assertEqual(response.status_code, 200)
-        self.assertContains(response, "belongs to a student with a different name")
-        self.assertFalse(Enrollment.objects.filter(course=other_course).exists())
-
-    def test_duplicate_rows_are_flagged_and_excluded_from_initial_import(self):
-        response = self.post_preview(
-            [
-                ("MAT100", "Johnson", "Katherine"),
-                ("MAT100", "Johnson", "Katherine"),
-            ]
-        )
-
-        self.assertEqual(response.context["preview_entries"][1]["state"], "duplicate")
-        self.assertFalse(response.context["preview_entries"][1]["include"])
-        response = self.client.post(
-            self.url,
-            self.build_save_data(response, excluded_indexes={1}),
-        )
-        self.assertRedirects(response, self.course.get_absolute_url())
-        self.assertEqual(Student.objects.filter(matric_number="MAT100").count(), 1)
-        self.assertEqual(Enrollment.objects.filter(course=self.course).count(), 1)
-
-    @patch("attendance.roster_import.pdfplumber.open")
-    def test_pdf_table_uses_named_columns_regardless_of_order(self, open_pdf):
-        page = Mock()
-        page.extract_tables.return_value = [
-            [
-                ["Last Name", "Matriculation Number", "First Name"],
-                ["Lovelace", "MAT001", "Ada"],
-            ]
-        ]
-        document = Mock()
-        document.pages = [page]
-        open_pdf.return_value.__enter__.return_value = document
-        uploaded_file = SimpleUploadedFile(
-            "students.pdf",
-            b"%PDF-1.7 test",
-            content_type="application/pdf",
-        )
-
-        rows = extract_roster_rows(uploaded_file)
-
-        self.assertEqual(
-            rows,
-            [
-                {
-                    "first_name": "Ada",
-                    "last_name": "Lovelace",
-                    "matric_number": "MAT001",
-                }
-            ],
-        )
 
 
 @override_settings(DEBUG=False, ALLOWED_HOSTS=["testserver"])

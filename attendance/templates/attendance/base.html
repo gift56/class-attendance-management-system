@@ -9,28 +9,76 @@
 </head>
 <body>
     {% include "attendance/icons.html" %}
-    <header class="site-header">
-        <a class="brand" href="{% url 'attendance:dashboard' %}">Class Attendance</a>
+    <div class="app-shell{% if user.is_authenticated %} app-shell-auth{% else %} app-shell-guest{% endif %}">
         {% if user.is_authenticated %}
-            <nav class="site-nav" aria-label="Main navigation">
-                <a href="{% url 'attendance:dashboard' %}">Courses</a>
-                <a href="{% url 'attendance:student_create' %}">Register student</a>
-                <form method="post" action="{% url 'logout' %}">
-                    {% csrf_token %}
-                    <button class="nav-button" type="submit">Sign out</button>
-                </form>
-            </nav>
+            <aside class="sidebar">
+                <a class="brand" href="{% url 'attendance:dashboard' %}">
+                    <span class="brand-mark">
+                        <svg class="icon" aria-hidden="true"><use href="#icon-calendar"></use></svg>
+                    </span>
+                    <span class="brand-copy">
+                        <strong>Class Attendance</strong>
+                        <small>MANAGEMENT SYSTEM</small>
+                    </span>
+                </a>
+                <p class="sidebar-section-label">LECTURER WORKSPACE</p>
+                <nav class="sidebar-nav" aria-label="Main navigation">
+                    <a class="sidebar-link" href="{% url 'attendance:dashboard' %}">
+                        <svg class="icon" aria-hidden="true"><use href="#icon-home"></use></svg>
+                        <span>Courses</span>
+                    </a>
+                    <a class="sidebar-link" href="{% url 'attendance:student_create' %}">
+                        <svg class="icon" aria-hidden="true"><use href="#icon-users"></use></svg>
+                        <span>Register student</span>
+                    </a>
+                </nav>
+                <div class="sidebar-account">
+                    <div class="sidebar-user">
+                        <span class="user-avatar">{{ user.username|slice:":1"|upper }}</span>
+                        <span class="user-copy">
+                            <small>Signed in as</small>
+                            <strong>{{ user.username }}</strong>
+                        </span>
+                    </div>
+                    <form method="post" action="{% url 'logout' %}">
+                        {% csrf_token %}
+                        <button class="sidebar-signout" type="submit">Sign out</button>
+                    </form>
+                </div>
+            </aside>
         {% endif %}
-    </header>
-    <main class="page-shell">
-        {% if messages %}
-            <div class="messages" aria-live="polite">
-                {% for message in messages %}
-                    <p class="message message-{{ message.tags }}">{{ message }}</p>
-                {% endfor %}
-            </div>
-        {% endif %}
-        {% block content %}{% endblock %}
-    </main>
+        <div class="app-main">
+            <main class="page-shell">
+                {% if messages %}
+                    <div class="messages" aria-live="polite">
+                        {% for message in messages %}
+                            <p class="message message-{{ message.tags }}">{{ message }}</p>
+                        {% endfor %}
+                    </div>
+                {% endif %}
+                {% block content %}{% endblock %}
+            </main>
+            <footer class="site-footer" aria-label="Project credits">
+                <div class="footer-credit-owner">
+                    <span class="footer-label">PROJECT BY</span>
+                    <strong>Orumeka Gift Chukwuomeogor</strong>
+                </div>
+                <dl class="footer-credit-details">
+                    <div>
+                        <dt>Matric no.</dt>
+                        <dd>CMP2412315</dd>
+                    </div>
+                    <div>
+                        <dt>Department</dt>
+                        <dd>Computer science</dd>
+                    </div>
+                    <div>
+                        <dt>Course</dt>
+                        <dd>DCOS 304</dd>
+                    </div>
+                </dl>
+            </footer>
+        </div>
+    </div>
 </body>
 </html>
