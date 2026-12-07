@@ -22,3 +22,5 @@ urlpatterns = [
     path('accounts/', include('django.contrib.auth.urls')),
     path('', include('attendance.urls')),
 ]
+
+handler404 = 'attendance.views.page_not_found'

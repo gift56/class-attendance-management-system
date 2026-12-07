@@ -5,11 +5,27 @@
 {% block content %}
     <div class="page-heading">
         <div>
-            <a class="back-link" href="{% url 'attendance:dashboard' %}">← Back to courses</a>
+            <a class="back-link" href="{% url 'attendance:dashboard' %}">
+                <svg class="icon" aria-hidden="true"><use href="#icon-arrow-left"></use></svg>
+                <span>Back to courses</span>
+            </a>
             <h1>{{ page_title }}</h1>
             <p class="muted">Students are registered once and can then be enrolled in multiple courses.</p>
         </div>
     </div>
+    <section class="panel import-callout">
+        <div class="import-callout-icon">
+            <svg class="icon" aria-hidden="true"><use href="#icon-upload"></use></svg>
+        </div>
+        <div>
+            <h2>Register a class list</h2>
+            <p class="muted">Upload a DOCX or text-based PDF roster, review the extracted details, and edit them before saving.</p>
+        </div>
+        <a class="button" href="{% url 'attendance:student_import' %}">
+            <svg class="icon" aria-hidden="true"><use href="#icon-upload"></use></svg>
+            <span>Import roster</span>
+        </a>
+    </section>
     <section class="panel form-panel">
         <form method="post">
             {% csrf_token %}

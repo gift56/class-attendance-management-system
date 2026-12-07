@@ -5,7 +5,10 @@
 {% block content %}
     <div class="page-heading">
         <div>
-            <a class="back-link" href="{% url 'attendance:dashboard' %}">← Back to courses</a>
+            <a class="back-link" href="{% url 'attendance:dashboard' %}">
+                <svg class="icon" aria-hidden="true"><use href="#icon-arrow-left"></use></svg>
+                <span>Back to courses</span>
+            </a>
             <p class="eyebrow">{{ course.code }}</p>
             <h1>{{ course.title }}</h1>
             <p class="muted">{{ enrollments|length }} enrolled student{{ enrollments|length|pluralize }}</p>
@@ -58,10 +61,13 @@
                 {% for session in sessions %}
                     <a class="session-row" href="{{ session.get_absolute_url }}">
                         <span>
-                            <strong>{{ session.date|date:"l, M j, Y" }}</strong>
+                    <span class="session-date">
+                        <svg class="icon" aria-hidden="true"><use href="#icon-calendar"></use></svg>
+                        <strong>{{ session.date|date:"l, M j, Y" }}</strong>
+                    </span>
                             <small>Mark or review attendance</small>
                         </span>
-                        <span aria-hidden="true">→</span>
+                        <svg class="icon session-arrow" aria-hidden="true"><use href="#icon-arrow-right"></use></svg>
                     </a>
                 {% endfor %}
             </div>

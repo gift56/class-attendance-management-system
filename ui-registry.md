@@ -19,3 +19,58 @@
 
 File: `attendance/static/attendance/styles.css`
 Last updated: 2026-12-07
+
+### Roster Import Preview
+
+File: `attendance/templates/attendance/enrollment_import.html`
+Last updated: 2026-12-07
+
+| Property | Pattern |
+| --- | --- |
+| Panel background | `--surface` |
+| Border | `1px solid var(--line)` |
+| Border radius | `--radius` for the preview panel; `6px` for status labels |
+| Primary text | `--ink` |
+| Secondary text | `--muted` |
+| Status colors | `--accent-soft`/`--accent-dark`, `--warning-bg`/`--warning`, muted neutral for excluded rows |
+| Spacing | 8px rhythm; form and table use existing panel/table patterns |
+| Interactive focus | Existing shared form-control focus treatment |
+| Shadow | `--shadow` through the shared panel style |
+
+**Pattern notes:** Keep the preview editable and clearly distinguish ready, existing, excluded, duplicate, conflict, and incomplete rows. The same preview serves global student registration and course enrollment; the heading and back link identify which flow is active. Status meaning must remain visible in text, not color alone. The table may scroll horizontally on narrow screens.
+
+### Bulk Attendance Controls and SVG Icons
+
+File: `attendance/templates/attendance/attendance_mark.html`
+Last updated: 2026-12-07
+
+| Property | Pattern |
+| --- | --- |
+| Background | `--surface` panel |
+| Border | `1px solid var(--line)` divider below bulk controls |
+| Border radius | Shared `--radius` panel; checkboxes use browser-native shape |
+| Text | `--ink` labels, `--accent` text actions, `--accent-dark` hover/focus |
+| Spacing | 8px button gap; 18px control separation |
+| Interactive focus | Text actions underline and darken on focus; checkbox uses `--accent` |
+| Shadow | `--shadow` through the shared panel style |
+| Icon usage | Inline SVG `<use>` referencing symbols in `attendance/icons.html`; `currentColor` stroke |
+
+**Pattern notes:** Bulk actions are secondary to the normal attendance form submission and must not submit automatically. Use the SVG sprite for interface icons rather than text arrow glyphs.
+
+### Not Found Page
+
+File: `attendance/templates/attendance/404.html`
+Last updated: 2026-12-07
+
+| Property | Pattern |
+| --- | --- |
+| Background | `--surface` |
+| Border | `1px solid var(--line)` |
+| Border radius | `--radius` |
+| Primary text | `--ink` |
+| Secondary text | `--muted` |
+| Accent | `--accent` icon treatment and primary action |
+| Spacing | 48px panel padding; reduced to 36px on narrow screens |
+| Shadow | `--shadow` |
+
+**Pattern notes:** Keep the missing-page message concise and provide a clear return-to-courses action. Django’s technical 404 remains enabled while `DEBUG=True`; the branded page is used when debug mode is disabled.

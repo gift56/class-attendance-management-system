@@ -1,11 +1,15 @@
 {% extends "attendance/base.html" %}
+{% load static %}
 
 {% block title %}Mark attendance{% endblock %}
 
 {% block content %}
     <div class="page-heading">
         <div>
-            <a class="back-link" href="{{ session.course.get_absolute_url }}">← Back to {{ session.course.code }}</a>
+            <a class="back-link" href="{{ session.course.get_absolute_url }}">
+                <svg class="icon" aria-hidden="true"><use href="#icon-arrow-left"></use></svg>
+                <span>Back to {{ session.course.code }}</span>
+            </a>
             <p class="eyebrow">{{ session.course.code }} · {{ session.date|date:"M j, Y" }}</p>
             <h1>Mark attendance</h1>
             <p class="muted">Choose present or absent for each student. Pending entries keep the report incomplete.</p>
@@ -18,14 +22,35 @@
             {{ formset.management_form }}
             {{ formset.non_form_errors }}
             {% if has_attendance %}
+                <div class="attendance-bulk-controls" data-attendance-controls>
+                    <label class="select-all-control">
+                        <input type="checkbox" class="select-all-attendance" data-select-all>
+                        <span>Select all students</span>
+                    </label>
+                    <div class="button-row">
+                        <button class="button button-secondary" type="button" data-mark-selected="present">
+                            <svg class="icon" aria-hidden="true"><use href="#icon-check"></use></svg>
+                            <span>Mark selected present</span>
+                        </button>
+                        <button class="button button-secondary" type="button" data-mark-selected="absent">
+                            <svg class="icon" aria-hidden="true"><use href="#icon-alert"></use></svg>
+                            <span>Mark selected absent</span>
+                        </button>
+                        <button class="text-action" type="button" data-mark-all="present">Mark all present</button>
+                        <button class="text-action" type="button" data-mark-all="absent">Mark all absent</button>
+                    </div>
+                </div>
                 <div class="table-wrap">
                     <table>
                         <thead>
-                            <tr><th>Student</th><th>Matriculation number</th><th>Status</th></tr>
+                            <tr><th>Selected</th><th>Student</th><th>Matriculation number</th><th>Status</th></tr>
                         </thead>
                         <tbody>
                             {% for form in formset %}
-                                <tr>
+                                <tr data-attendance-row>
+                                    <td>
+                                        <input type="checkbox" class="attendance-row-select" aria-label="Select {{ form.instance.student.full_name }}">
+                                    </td>
                                     <td>
                                         {{ form.id }}
                                         {{ form.instance.student.full_name }}
@@ -49,4 +74,5 @@
             {% endif %}
         </form>
     </section>
+    <script src="{% static 'attendance/attendance.js' %}" defer></script>
 {% endblock %}

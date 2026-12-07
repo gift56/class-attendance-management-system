@@ -8,6 +8,7 @@
     <link rel="stylesheet" href="{% static 'attendance/styles.css' %}">
 </head>
 <body>
+    {% include "attendance/icons.html" %}
     <header class="site-header">
         <a class="brand" href="{% url 'attendance:dashboard' %}">Class Attendance</a>
         {% if user.is_authenticated %}

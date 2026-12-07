@@ -18,7 +18,10 @@
                 <a class="course-card" href="{{ course.get_absolute_url }}">
                     <span class="course-code">{{ course.code }}</span>
                     <h2>{{ course.title }}</h2>
-                    <span class="card-link">Open course <span aria-hidden="true">→</span></span>
+                    <span class="card-link">
+                        Open course
+                        <svg class="icon" aria-hidden="true"><use href="#icon-arrow-right"></use></svg>
+                    </span>
                 </a>
             {% endfor %}
         </div>

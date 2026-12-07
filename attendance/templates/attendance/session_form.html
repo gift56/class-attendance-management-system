@@ -5,7 +5,10 @@
 {% block content %}
     <div class="page-heading">
         <div>
-            <a class="back-link" href="{{ course.get_absolute_url }}">← Back to {{ course.code }}</a>
+            <a class="back-link" href="{{ course.get_absolute_url }}">
+                <svg class="icon" aria-hidden="true"><use href="#icon-arrow-left"></use></svg>
+                <span>Back to {{ course.code }}</span>
+            </a>
             <h1>{{ page_title }}</h1>
             <p class="muted">Record a lecture that has taken place. Enrolled students will start as pending.</p>
         </div>
