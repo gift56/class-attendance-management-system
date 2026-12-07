@@ -1,0 +1,64 @@
+{% extends "attendance/base.html" %}
+
+{% block title %}Attendance report · {{ course.code }}{% endblock %}
+
+{% block content %}
+    <div class="page-heading">
+        <div>
+            <a class="back-link" href="{{ course.get_absolute_url }}">← Back to {{ course.code }}</a>
+            <p class="eyebrow">{{ course.code }}</p>
+            <h1>Attendance report</h1>
+            <p class="muted">{{ course.title }} · {{ sessions_held }} class session{{ sessions_held|pluralize }} held</p>
+        </div>
+    </div>
+
+    {% if not is_complete %}
+        <div class="notice notice-warning" role="status">
+            Some attendance is still pending. Percentages are shown after each student's session records are complete.
+        </div>
+    {% endif %}
+
+    <section class="panel">
+        {% if report_rows %}
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Student</th>
+                            <th>Matriculation number</th>
+                            <th>Classes held</th>
+                            <th>Attended</th>
+                            <th>Missed</th>
+                            <th>Pending</th>
+                            <th>Attendance</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for row in report_rows %}
+                            <tr>
+                                <td>{{ row.student.full_name }}</td>
+                                <td>{{ row.student.matric_number }}</td>
+                                <td>{{ row.classes_held }}</td>
+                                <td>{{ row.classes_attended }}</td>
+                                <td>{{ row.classes_missed }}</td>
+                                <td>{{ row.classes_pending }}</td>
+                                <td>
+                                    {% if row.attendance_percentage != None %}
+                                        {{ row.attendance_percentage|floatformat:1 }}%
+                                    {% elif row.classes_pending %}
+                                        Incomplete
+                                    {% else %}
+                                        —
+                                    {% endif %}
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            <p class="table-note">Student totals include sessions held on or after their enrollment date.</p>
+        {% else %}
+            <p class="empty-inline">Enroll students to see their attendance report.</p>
+        {% endif %}
+    </section>
+{% endblock %}

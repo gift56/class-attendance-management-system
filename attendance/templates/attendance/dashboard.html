@@ -1,0 +1,32 @@
+{% extends "attendance/base.html" %}
+
+{% block title %}Your courses{% endblock %}
+
+{% block content %}
+    <div class="page-heading">
+        <div>
+            <p class="eyebrow">LECTURER WORKSPACE</p>
+            <h1>Your courses</h1>
+            <p class="muted">Manage course rosters, class sessions, and attendance reports.</p>
+        </div>
+        <a class="button" href="{% url 'attendance:course_create' %}">Create course</a>
+    </div>
+
+    {% if courses %}
+        <div class="course-grid">
+            {% for course in courses %}
+                <a class="course-card" href="{{ course.get_absolute_url }}">
+                    <span class="course-code">{{ course.code }}</span>
+                    <h2>{{ course.title }}</h2>
+                    <span class="card-link">Open course <span aria-hidden="true">→</span></span>
+                </a>
+            {% endfor %}
+        </div>
+    {% else %}
+        <section class="empty-state">
+            <h2>No courses yet</h2>
+            <p>Create a course to start registering students and recording class attendance.</p>
+            <a class="button" href="{% url 'attendance:course_create' %}">Create your first course</a>
+        </section>
+    {% endif %}
+{% endblock %}

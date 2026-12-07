@@ -1,0 +1,245 @@
+from datetime import date, timedelta
+
+from django.contrib.auth import get_user_model
+from django.test import TestCase
+from django.urls import reverse
+from django.utils import timezone
+
+from .models import Attendance, ClassSession, Course, Enrollment, Student
+
+
+class AttendanceWorkflowTests(TestCase):
+    def setUp(self):
+        user_model = get_user_model()
+        self.lecturer = user_model.objects.create_user(
+            username="lecturer",
+            password="test-password",
+        )
+        self.other_lecturer = user_model.objects.create_user(
+            username="other",
+            password="test-password",
+        )
+        self.course = Course.objects.create(
+            lecturer=self.lecturer,
+            code="CSC101",
+            title="Introduction to Computing",
+        )
+        self.first_student = Student.objects.create(
+            first_name="Ada",
+            last_name="Lovelace",
+            matric_number="MAT001",
+        )
+        self.second_student = Student.objects.create(
+            first_name="Grace",
+            last_name="Hopper",
+            matric_number="MAT002",
+        )
+        self.first_enrollment = Enrollment.objects.create(
+            course=self.course,
+            student=self.first_student,
+            enrolled_on=date(2026, 1, 1),
+        )
+        self.second_enrollment = Enrollment.objects.create(
+            course=self.course,
+            student=self.second_student,
+            enrolled_on=date(2026, 1, 1),
+        )
+
+    def test_session_creation_creates_pending_records_for_enrolled_students(self):
+        session = ClassSession.objects.create_for_course(
+            course=self.course,
+            date=date(2026, 1, 5),
+        )
+
+        records = list(session.attendance_records.order_by("student_id"))
+        self.assertEqual(len(records), 2)
+        self.assertTrue(
+            all(record.status == Attendance.Status.PENDING for record in records)
+        )
+
+    def test_report_counts_attended_missed_and_pending_and_hides_incomplete_rate(self):
+        first_session = ClassSession.objects.create_for_course(
+            course=self.course,
+            date=date(2026, 1, 5),
+        )
+        second_session = ClassSession.objects.create_for_course(
+            course=self.course,
+            date=date(2026, 1, 12),
+        )
+        first_session.attendance_records.filter(student=self.first_student).update(
+            status=Attendance.Status.PRESENT
+        )
+        first_session.attendance_records.filter(student=self.second_student).update(
+            status=Attendance.Status.ABSENT
+        )
+        second_session.attendance_records.filter(student=self.first_student).update(
+            status=Attendance.Status.PRESENT
+        )
+
+        report_rows = {
+            enrollment.student_id: enrollment
+            for enrollment in Enrollment.objects.filter(course=self.course)
+            .with_attendance_report()
+        }
+
+        first_report = report_rows[self.first_student.pk]
+        self.assertEqual(first_report.classes_held, 2)
+        self.assertEqual(first_report.classes_attended, 2)
+        self.assertEqual(first_report.classes_missed, 0)
+        self.assertEqual(first_report.classes_pending, 0)
+        self.assertEqual(first_report.attendance_percentage, 100)
+
+        second_report = report_rows[self.second_student.pk]
+        self.assertEqual(second_report.classes_held, 2)
+        self.assertEqual(second_report.classes_attended, 0)
+        self.assertEqual(second_report.classes_missed, 1)
+        self.assertEqual(second_report.classes_pending, 1)
+        self.assertIsNone(second_report.attendance_percentage)
+
+    def test_student_report_excludes_sessions_before_enrollment_date(self):
+        earlier_session = ClassSession.objects.create_for_course(
+            course=self.course,
+            date=date(2026, 1, 3),
+        )
+        earlier_session.attendance_records.filter(student=self.first_student).delete()
+        self.first_enrollment.enrolled_on = date(2026, 1, 5)
+        self.first_enrollment.save(update_fields=["enrolled_on"])
+
+        later_session = ClassSession.objects.create_for_course(
+            course=self.course,
+            date=date(2026, 1, 8),
+        )
+        later_session.attendance_records.filter(student=self.first_student).update(
+            status=Attendance.Status.PRESENT
+        )
+
+        enrollment = Enrollment.objects.filter(pk=self.first_enrollment.pk).with_attendance_report().get()
+        self.assertEqual(enrollment.classes_held, 1)
+        self.assertEqual(enrollment.classes_attended, 1)
+        self.assertEqual(enrollment.classes_pending, 0)
+        self.assertEqual(enrollment.attendance_percentage, 100)
+
+    def test_course_data_is_scoped_to_signed_in_lecturer(self):
+        self.client.force_login(self.lecturer)
+        response = self.client.get(
+            reverse("attendance:course_detail", args=[self.course.pk])
+        )
+        self.assertEqual(response.status_code, 200)
+
+        self.client.force_login(self.other_lecturer)
+        response = self.client.get(
+            reverse("attendance:course_detail", args=[self.course.pk])
+        )
+        self.assertEqual(response.status_code, 404)
+
+    def test_course_creation_assigns_current_lecturer(self):
+        self.client.force_login(self.lecturer)
+        response = self.client.post(
+            reverse("attendance:course_create"),
+            {"code": "eng201", "title": "Engineering Design"},
+        )
+
+        self.assertEqual(response.status_code, 302)
+        course = Course.objects.get(code="ENG201")
+        self.assertEqual(course.lecturer, self.lecturer)
+
+    def test_student_registration_normalizes_matric_number_and_rejects_duplicates(self):
+        self.client.force_login(self.lecturer)
+        url = reverse("attendance:student_create")
+        student_data = {
+            "first_name": "Katherine",
+            "last_name": "Johnson",
+            "matric_number": "mat003",
+        }
+
+        response = self.client.post(url, student_data)
+
+        self.assertEqual(response.status_code, 302)
+        student = Student.objects.get(matric_number="MAT003")
+        self.assertEqual(student.full_name, "Katherine Johnson")
+
+        response = self.client.post(url, student_data)
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(Student.objects.filter(matric_number="MAT003").count(), 1)
+
+    def test_future_class_session_is_rejected(self):
+        self.client.force_login(self.lecturer)
+        response = self.client.post(
+            reverse("attendance:session_create", args=[self.course.pk]),
+            {"date": (timezone.localdate() + timedelta(days=1)).isoformat()},
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "already taken place")
+        self.assertFalse(ClassSession.objects.filter(course=self.course).exists())
+
+    def test_enrollment_and_session_workflow_creates_pending_roster(self):
+        student = Student.objects.create(
+            first_name="Katherine",
+            last_name="Johnson",
+            matric_number="MAT003",
+        )
+        self.client.force_login(self.lecturer)
+        enrollment_response = self.client.post(
+            reverse("attendance:enrollment_create", args=[self.course.pk]),
+            {"student": student.pk},
+        )
+        self.assertEqual(enrollment_response.status_code, 302)
+        self.assertTrue(
+            Enrollment.objects.filter(course=self.course, student=student).exists()
+        )
+
+        session_response = self.client.post(
+            reverse("attendance:session_create", args=[self.course.pk]),
+            {"date": timezone.localdate().isoformat()},
+        )
+        self.assertEqual(session_response.status_code, 302)
+        session = ClassSession.objects.get(course=self.course)
+        self.assertEqual(session.attendance_records.count(), 3)
+        self.assertTrue(
+            all(
+                record.status == Attendance.Status.PENDING
+                for record in session.attendance_records.all()
+            )
+        )
+
+    def test_marking_attendance_updates_report(self):
+        session = ClassSession.objects.create_for_course(
+            course=self.course,
+            date=date(2026, 1, 5),
+        )
+        records = list(session.attendance_records.order_by("student_id"))
+        self.client.force_login(self.lecturer)
+
+        response = self.client.post(
+            reverse("attendance:attendance_mark", args=[session.pk]),
+            {
+                "form-TOTAL_FORMS": "2",
+                "form-INITIAL_FORMS": "2",
+                "form-MIN_NUM_FORMS": "0",
+                "form-MAX_NUM_FORMS": "1000",
+                "form-0-id": str(records[0].pk),
+                "form-0-status": Attendance.Status.PRESENT,
+                "form-1-id": str(records[1].pk),
+                "form-1-status": Attendance.Status.ABSENT,
+            },
+        )
+
+        self.assertRedirects(
+            response,
+            reverse("attendance:course_report", args=[self.course.pk]),
+        )
+        self.assertEqual(
+            Attendance.objects.get(pk=records[0].pk).status,
+            Attendance.Status.PRESENT,
+        )
+        self.assertEqual(
+            Attendance.objects.get(pk=records[1].pk).status,
+            Attendance.Status.ABSENT,
+        )
+        self.assertIsNotNone(Attendance.objects.get(pk=records[0].pk).marked_at)
+        report = self.client.get(
+            reverse("attendance:course_report", args=[self.course.pk])
+        )
+        self.assertContains(report, "100.0%")
+        self.assertContains(report, "0.0%")

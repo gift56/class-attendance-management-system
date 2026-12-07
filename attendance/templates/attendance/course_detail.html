@@ -1,0 +1,72 @@
+{% extends "attendance/base.html" %}
+
+{% block title %}{{ course.code }}{% endblock %}
+
+{% block content %}
+    <div class="page-heading">
+        <div>
+            <a class="back-link" href="{% url 'attendance:dashboard' %}">← Back to courses</a>
+            <p class="eyebrow">{{ course.code }}</p>
+            <h1>{{ course.title }}</h1>
+            <p class="muted">{{ enrollments|length }} enrolled student{{ enrollments|length|pluralize }}</p>
+        </div>
+        <div class="button-row">
+            <a class="button button-secondary" href="{% url 'attendance:course_report' course.pk %}">View report</a>
+            <a class="button" href="{% url 'attendance:session_create' course.pk %}">Record class session</a>
+        </div>
+    </div>
+
+    <section class="panel">
+        <div class="section-heading">
+            <div>
+                <h2>Student roster</h2>
+                <p class="muted">Register students once, then enroll them in this course.</p>
+            </div>
+            <a class="button button-secondary" href="{% url 'attendance:enrollment_create' course.pk %}">Enroll student</a>
+        </div>
+        {% if enrollments %}
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr><th>Student</th><th>Matriculation number</th><th>Enrolled on</th></tr>
+                    </thead>
+                    <tbody>
+                        {% for enrollment in enrollments %}
+                            <tr>
+                                <td>{{ enrollment.student.full_name }}</td>
+                                <td>{{ enrollment.student.matric_number }}</td>
+                                <td>{{ enrollment.enrolled_on|date:"M j, Y" }}</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% else %}
+            <p class="empty-inline">No students are enrolled in this course yet.</p>
+        {% endif %}
+    </section>
+
+    <section class="panel">
+        <div class="section-heading">
+            <div>
+                <h2>Class sessions</h2>
+                <p class="muted">Sessions are recorded after a lecture has taken place.</p>
+            </div>
+        </div>
+        {% if sessions %}
+            <div class="session-list">
+                {% for session in sessions %}
+                    <a class="session-row" href="{{ session.get_absolute_url }}">
+                        <span>
+                            <strong>{{ session.date|date:"l, M j, Y" }}</strong>
+                            <small>Mark or review attendance</small>
+                        </span>
+                        <span aria-hidden="true">→</span>
+                    </a>
+                {% endfor %}
+            </div>
+        {% else %}
+            <p class="empty-inline">No class sessions have been recorded.</p>
+        {% endif %}
+    </section>
+{% endblock %}

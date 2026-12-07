@@ -1,0 +1,52 @@
+{% extends "attendance/base.html" %}
+
+{% block title %}Mark attendance{% endblock %}
+
+{% block content %}
+    <div class="page-heading">
+        <div>
+            <a class="back-link" href="{{ session.course.get_absolute_url }}">← Back to {{ session.course.code }}</a>
+            <p class="eyebrow">{{ session.course.code }} · {{ session.date|date:"M j, Y" }}</p>
+            <h1>Mark attendance</h1>
+            <p class="muted">Choose present or absent for each student. Pending entries keep the report incomplete.</p>
+        </div>
+    </div>
+
+    <section class="panel">
+        <form method="post">
+            {% csrf_token %}
+            {{ formset.management_form }}
+            {{ formset.non_form_errors }}
+            {% if has_attendance %}
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr><th>Student</th><th>Matriculation number</th><th>Status</th></tr>
+                        </thead>
+                        <tbody>
+                            {% for form in formset %}
+                                <tr>
+                                    <td>
+                                        {{ form.id }}
+                                        {{ form.instance.student.full_name }}
+                                        {{ form.non_field_errors }}
+                                    </td>
+                                    <td>{{ form.instance.student.matric_number }}</td>
+                                    <td>
+                                        {{ form.status }}
+                                        {{ form.status.errors }}
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                <div class="form-actions">
+                    <button class="button" type="submit">Save attendance</button>
+                </div>
+            {% else %}
+                <p class="empty-inline">There are no enrolled students on this session's roster.</p>
+            {% endif %}
+        </form>
+    </section>
+{% endblock %}

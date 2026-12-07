@@ -1,0 +1,26 @@
+{% extends "attendance/base.html" %}
+
+{% block title %}{{ page_title }}{% endblock %}
+
+{% block content %}
+    <div class="page-heading">
+        <div>
+            <a class="back-link" href="{{ course.get_absolute_url }}">← Back to {{ course.code }}</a>
+            <h1>{{ page_title }}</h1>
+            <p class="muted">Choose a registered student to add to {{ course.code }}.</p>
+        </div>
+    </div>
+    <section class="panel form-panel">
+        <form method="post">
+            {% csrf_token %}
+            {{ form.non_field_errors }}
+            {{ form.as_p }}
+            {% if form.fields.student.queryset %}
+                <button class="button" type="submit">Enroll student</button>
+            {% else %}
+                <p class="muted">There are no un-enrolled students available. Register a student first.</p>
+                <a class="button" href="{% url 'attendance:student_create' %}">Register student</a>
+            {% endif %}
+        </form>
+    </section>
+{% endblock %}

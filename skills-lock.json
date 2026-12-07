@@ -1,0 +1,75 @@
+{
+  "skills": {
+    "architect": {
+      "commit": "db21e84c8cb94cc3580825a593230c6d1bbb97dd",
+      "computedHash": "04d4d783317bb38bee1ce893c105f8d738f0fbd1118ab86cdc5a691c69e14857",
+      "skillPath": "skills/architect/SKILL.md",
+      "source": "officialgiftdev/giftdev-agent-skill",
+      "sourceType": "github"
+    },
+    "django-forms": {
+      "commit": "ef057aafe8d8a30044786807fb6b5d0eb728c26c",
+      "computedHash": "db273096f5431c66342e8622d9333a3e239cf9a761eb329997422486a038213b",
+      "skillPath": ".claude/skills/django-forms/SKILL.md",
+      "source": "waldencui/claude-code-django",
+      "sourceType": "github"
+    },
+    "django-models": {
+      "commit": "ef057aafe8d8a30044786807fb6b5d0eb728c26c",
+      "computedHash": "7366fe0bd5cf8f3d061dfb2e2d948ae3300505383e4f6613be052265347b70d4",
+      "skillPath": ".claude/skills/django-models/SKILL.md",
+      "source": "waldencui/claude-code-django",
+      "sourceType": "github"
+    },
+    "django-views": {
+      "commit": "dcf2e9b1415d3b88dd70b61e1a2013a6f4e63810",
+      "computedHash": "db423dd0087479124d4c3e84e8a2a7e7a0a519c2150a6f8510483d422627f5f1",
+      "skillPath": "skills/django-views/SKILL.md",
+      "source": "ristemingov/django-claude-setup",
+      "sourceType": "github"
+    },
+    "grill-me": {
+      "commit": "3744ea927a04433bce380acf70dcb4e7aa18c217",
+      "computedHash": "ab1acb9fbd9eaee03da254abb8a8de228d1e7a07475fe959da4a5eefa34ea4b9",
+      "skillPath": "skills/productivity/grill-me/SKILL.md",
+      "source": "mattpocock/skills",
+      "sourceType": "github"
+    },
+    "imprint": {
+      "commit": "db21e84c8cb94cc3580825a593230c6d1bbb97dd",
+      "computedHash": "e90277592b84e44ad13ae9351b36f3535f1a4f675f585d6d8a886dac87a45dae",
+      "skillPath": "skills/imprint/SKILL.md",
+      "source": "officialgiftdev/giftdev-agent-skill",
+      "sourceType": "github"
+    },
+    "recover": {
+      "commit": "db21e84c8cb94cc3580825a593230c6d1bbb97dd",
+      "computedHash": "30f7ab599f4fdf9efad1a8f902615a36cf9891d1eb840fc2a713f4dd275f5c65",
+      "skillPath": "skills/recover/SKILL.md",
+      "source": "officialgiftdev/giftdev-agent-skill",
+      "sourceType": "github"
+    },
+    "remember": {
+      "commit": "db21e84c8cb94cc3580825a593230c6d1bbb97dd",
+      "computedHash": "f595be0289aab65683269da09c8a2b4fe1ecdb324e36d604c005c7e7ac1e0ae9",
+      "skillPath": "skills/remember/SKILL.md",
+      "source": "officialgiftdev/giftdev-agent-skill",
+      "sourceType": "github"
+    },
+    "review": {
+      "commit": "db21e84c8cb94cc3580825a593230c6d1bbb97dd",
+      "computedHash": "aaa9cc32e58fcb00216f7b6033055abf788083b7c277cb33bdad07b43b9a13fc",
+      "skillPath": "skills/review/SKILL.md",
+      "source": "officialgiftdev/giftdev-agent-skill",
+      "sourceType": "github"
+    },
+    "thermo-nuclear-code-quality-review": {
+      "commit": "dc596cc050ee187d0a3d67360e764e4c8238f543",
+      "computedHash": "705eb32106f0fec9c9e9b4afccb6156f17f6e8829368e54cd5b53f10e4374340",
+      "skillPath": "cursor-team-kit/skills/thermo-nuclear-code-quality-review/SKILL.md",
+      "source": "cursor/plugins",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}
