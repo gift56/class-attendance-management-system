@@ -74,3 +74,20 @@ Last updated: 2026-12-07
 | Shadow | `--shadow` |
 
 **Pattern notes:** Keep the missing-page message concise and provide a clear return-to-courses action. Django’s technical 404 remains enabled while `DEBUG=True`; the branded page is used when debug mode is disabled.
+
+### Project Attribution Card
+
+File: `attendance/templates/attendance/dashboard.html`
+Last updated: 2026-12-07
+
+| Property | Pattern |
+| --- | --- |
+| Background | `--surface` outer panel with `--canvas` detail cells |
+| Border | `1px solid var(--line)` |
+| Border radius | `--radius` panel; `8px` detail cells |
+| Primary text | `--ink` |
+| Secondary text | `--muted` labels |
+| Spacing | 12px grid gap; 12px 14px detail-cell padding |
+| Shadow | `--shadow` through the shared panel style |
+
+**Pattern notes:** Keep project-author details grouped in a labeled definition list, visible from the lecturer dashboard, and responsive across viewport widths.

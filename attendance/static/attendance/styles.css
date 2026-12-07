@@ -242,6 +242,42 @@ h2 {
     color: var(--muted);
 }
 
+.project-attribution {
+    margin-top: 32px;
+}
+
+.project-attribution h2 {
+    margin-bottom: 18px;
+}
+
+.project-attribution-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 12px;
+    margin: 0;
+}
+
+.project-attribution-grid > div {
+    padding: 12px 14px;
+    background: var(--canvas);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+}
+
+.project-attribution-grid dt {
+    color: var(--muted);
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+}
+
+.project-attribution-grid dd {
+    margin: 4px 0 0;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
 .panel {
     margin-bottom: 22px;
     padding: 24px;

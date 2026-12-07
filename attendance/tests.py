@@ -69,6 +69,20 @@ class AttendanceWorkflowTests(TestCase):
             enrolled_on=date(2026, 1, 1),
         )
 
+    def test_dashboard_displays_project_author_details(self):
+        self.client.force_login(self.lecturer)
+
+        response = self.client.get(reverse("attendance:dashboard"))
+
+        self.assertContains(response, "EFE ASIEGHWU GIFT")
+        self.assertContains(response, "CMP2412084")
+        self.assertContains(response, "COMPUTER SCIENCE")
+        self.assertContains(response, "D1014681")
+        self.assertContains(
+            response,
+            "DCOS304 (Web and Mobile Application development)",
+        )
+
     def test_session_creation_creates_pending_records_for_enrolled_students(self):
         session = ClassSession.objects.create_for_course(
             course=self.course,
